@@ -21,6 +21,7 @@ import { breakPeriodFromForm, breakPeriodsToSave, breakStartForForm } from '@/li
 import { createClient } from '@/lib/supabase/client'
 import { useUser } from '@/lib/user-context'
 import { BetriebsstelleSelector } from '@/components/shared/BetriebsstelleSelector'
+import { GastfahrtFields } from '@/components/shared/GastfahrtFields'
 import { DateField } from '@/components/shared/DateField'
 import { useTranslation } from '@/lib/i18n'
 
@@ -106,6 +107,8 @@ export function TimeEntryForm({
     startLocationId: initialData?.start_location_id ?? null,
     destinationLocationId: initialData?.destination_location_id ?? null,
     isGastfahrt: initialData?.is_gastfahrt ?? false,
+    gastToMinutes: initialData?.gastfahrt_to_minutes ?? 0,
+    gastFromMinutes: initialData?.gastfahrt_from_minutes ?? 0,
     // Client CR May 2026 — admin entry for other employees
     employeeId: initialData?.employee_id || defaultEmployeeId || '',
     planId: initialData?.plan_id ?? null,
@@ -175,6 +178,8 @@ export function TimeEntryForm({
       startLocationId: p.start_location_id ?? f.startLocationId,
       destinationLocationId: p.destination_location_id ?? f.destinationLocationId,
       isGastfahrt: p.is_gastfahrt ?? f.isGastfahrt,
+      gastToMinutes: p.gastfahrt_to_minutes ?? f.gastToMinutes,
+      gastFromMinutes: p.gastfahrt_from_minutes ?? f.gastFromMinutes,
       overnightStay: p.overnight_stay ?? f.overnightStay,
       hotelAddress: p.hotel_address ?? f.hotelAddress,
       location: p.location ?? f.location,
@@ -585,7 +590,7 @@ export function TimeEntryForm({
                   {t('Start- & Zielort', 'Start & Destination')}
                 </p>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-gray-400 mt-1">
-                  {t('Betriebsstellen · Fahrtart', 'Operational Locations · Travel Mode')}
+                  {t('Betriebsstellen · Gastfahrt', 'Operational Locations · Guest trips')}
                 </p>
               </div>
 
@@ -609,6 +614,15 @@ export function TimeEntryForm({
                 />
               </div>
 
+              <GastfahrtFields
+                toMinutes={formData.gastToMinutes ?? 0}
+                fromMinutes={formData.gastFromMinutes ?? 0}
+                onChange={(to, from) => setFormData((f) => ({ ...f, gastToMinutes: to, gastFromMinutes: from }))}
+                locale={locale}
+              />
+
+              {/* Old marking of a whole shift — only where it is set. */}
+              {(initialData?.is_gastfahrt || formData.isGastfahrt) && (
               <label className="flex items-center justify-between p-5 rounded-2xl bg-slate-50/50 border-2 border-gray-100 cursor-pointer hover:bg-slate-50 transition-all">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
@@ -616,7 +630,7 @@ export function TimeEntryForm({
                   </div>
                   <div>
                     <p className="text-sm font-black text-gray-900">
-                      {t('Gastfahrt', 'Passenger Travel (Gastfahrt)')}
+                      {t('Ganze Schicht als Gastfahrt', 'Whole shift is a Gastfahrt')}
                     </p>
                     <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 leading-none mt-0.5">
                       {t(
@@ -631,6 +645,7 @@ export function TimeEntryForm({
                   onCheckedChange={(v) => setFormData({ ...formData, isGastfahrt: v })}
                 />
               </label>
+              )}
             </div>
         </div>
       </div>

@@ -10,7 +10,7 @@
 import { jsPDF } from 'jspdf'
 import autoTable, { type RowInput } from 'jspdf-autotable'
 import type { MonthOverview, MultiMonthReport, OverviewRow, OverviewTotals } from '@/lib/reports/overview-report'
-import { formatEuro, formatHours, monthShort } from '@/lib/time/format'
+import { formatEuro, formatHours, formatHoursClock, monthShort } from '@/lib/time/format'
 import { localDateKey } from '@/lib/time/shift-hours'
 import { pdfText } from './monatsnachweis'
 import { formatInstantDateTime } from '@/lib/time/format'
@@ -43,7 +43,7 @@ function header(doc: jsPDF, title: string, subtitle: string, createdAt: string) 
 function table(doc: jsPDF, startY: number, firstCol: string, rows: OverviewRow[], totals: OverviewTotals, totalsLabel: string) {
   const h = (n: number | null) => (n == null ? '–' : formatHours(n, 'de'))
   const body: RowInput[] = rows.map((r) => [
-    pdfText(r.label), h(r.targetHours), h(r.workHours), h(r.gastfahrtHours), h(r.actualHours), r.differenceHours == null ? '–' : pdfText(`${r.differenceHours > 0 ? '+' : ''}${formatHours(r.differenceHours, 'de')}`),
+    pdfText(r.label), h(r.targetHours), h(r.workHours), formatHoursClock(r.gastfahrtHours), h(r.actualHours), r.differenceHours == null ? '–' : pdfText(`${r.differenceHours > 0 ? '+' : ''}${formatHours(r.differenceHours, 'de')}`),
     String(r.vacationDays), String(r.sickDays), String(r.workingDays),
     r.openEntries ? { content: String(r.openEntries), styles: { textColor: [180, 83, 9], fontStyle: 'bold' } } : '0',
     r.issueCount ? { content: String(r.issueCount), styles: { textColor: [185, 28, 28], fontStyle: 'bold' } } : '0',
@@ -51,10 +51,10 @@ function table(doc: jsPDF, startY: number, firstCol: string, rows: OverviewRow[]
   ])
   autoTable(doc, {
     startY,
-    head: [[firstCol, 'Soll (Std.)', 'Arbeitszeit (Std.)', 'Gastfahrt (Std.)', 'Ist (Std.)', 'Differenz (Std.)', 'Urlaub (Tage)', 'Krank (Tage)', 'Arbeitstage', 'Offene Einträge', 'Fehlerhafte Einträge', 'Fehlende Schichten']],
+    head: [[firstCol, 'Soll (Std.)', 'Arbeitszeit (Std.)', 'Gastfahrt gesamt', 'Ist (Std.)', 'Differenz (Std.)', 'Urlaub (Tage)', 'Krank (Tage)', 'Arbeitstage', 'Offene Einträge', 'Fehlerhafte Einträge', 'Fehlende Schichten']],
     body,
     foot: [[
-      totalsLabel, h(totals.targetHours), h(totals.workHours), h(totals.gastfahrtHours), h(totals.actualHours),
+      totalsLabel, h(totals.targetHours), h(totals.workHours), formatHoursClock(totals.gastfahrtHours), h(totals.actualHours),
       totals.differenceHours == null ? '–' : `${totals.differenceHours > 0 ? '+' : ''}${formatHours(totals.differenceHours, 'de')}`,
       String(totals.vacationDays), String(totals.sickDays), String(totals.workingDays), String(totals.openEntries), String(totals.issueCount), String(totals.missingShifts),
     ]],

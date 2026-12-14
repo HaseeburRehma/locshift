@@ -66,6 +66,8 @@ export function BetriebsstelleSelector({
   const [results, setResults] = useState<OperationalLocation[]>([])
   const [searching, setSearching] = useState(false)
   const [failed, setFailed] = useState(false)
+  /** Highlighted result — Enter picks it; empty while a search is running. */
+  const [active, setActive] = useState('')
   const [selected, setSelected] = useState<OperationalLocation | null>(() => cachedLocation(value))
   const t = (de: string, en: string) => (locale === 'de' ? de : en)
   const LIMIT = 40
@@ -88,11 +90,14 @@ export function BetriebsstelleSelector({
     if (!open || !orgId) return
     const id = ++seq.current
     setSearching(true)
+    setActive('')
     const timer = setTimeout(() => {
       searchLocationsRemote(supabaseRef.current, orgId, query, { limit: LIMIT })
         .then((rows) => {
           if (id !== seq.current) return
-          setResults(rows.filter((l) => l.id !== excludeId))
+          const list = rows.filter((l) => l.id !== excludeId)
+          setResults(list)
+          setActive(list[0]?.id ?? '')
           setFailed(false)
         })
         .catch(() => { if (id === seq.current) { setResults([]); setFailed(true) } })
@@ -124,6 +129,7 @@ export function BetriebsstelleSelector({
               <span className="truncate">
                 {selected.short_code && <span className="mr-2 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-black text-slate-700">{selected.short_code}</span>}
                 {selected.name}
+                {selected.ibnr && <span className="ml-2 text-[10px] font-semibold text-slate-400">IBNR {selected.ibnr}</span>}
                 {ril100StatusLabel(selected.ril100_status, locale === 'de' ? 'de' : 'en') && (
                   <span className="ml-2 text-[10px] font-bold text-amber-600">{ril100StatusLabel(selected.ril100_status, locale === 'de' ? 'de' : 'en')}</span>
                 )}
@@ -151,7 +157,7 @@ export function BetriebsstelleSelector({
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-[280px] p-0" align="start">
-          <Command shouldFilter={false}>
+          <Command shouldFilter={false} value={active} onValueChange={setActive}>
             <CommandInput value={query} onValueChange={setQuery} placeholder={t('Name, Namensteil oder Kürzel …', 'Name, part of name or code …')} />
             <CommandList className="max-h-72">
               {searching && results.length === 0 ? (
@@ -182,9 +188,9 @@ export function BetriebsstelleSelector({
                 >
                   <Check className={cn('w-4 h-4 shrink-0', loc.id === value ? 'opacity-100 text-[#0064E0]' : 'opacity-0')} />
                   {loc.short_code && <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-black text-slate-700">{loc.short_code}</span>}
-                  <span className="flex-1 truncate font-semibold">{loc.name}</span>
+                  <span className="min-w-0 flex-1 font-semibold">{loc.name}</span>
                   <span className="shrink-0 text-[10px] text-slate-400">
-                    {TYPE_LABELS[loc.type]?.[locale === 'de' ? 0 : 1] ?? ''}
+                    {loc.ibnr ? `IBNR ${loc.ibnr}` : TYPE_LABELS[loc.type]?.[locale === 'de' ? 0 : 1] ?? ''}
                     {ril100StatusLabel(loc.ril100_status, locale === 'de' ? 'de' : 'en') ? ` · ${ril100StatusLabel(loc.ril100_status, locale === 'de' ? 'de' : 'en')}` : ''}
                     {!loc.is_active ? ` · ${t('inaktiv', 'inactive')}` : ''}
                   </span>

@@ -5,13 +5,14 @@
  *   - Bundesland → which public holidays get the holiday surcharge
  *   - regulärer Bruttostundenlohn → basis of every surcharge in euros
  *   - Gastfahrt-Stundenlohn → Gastfahrten are paid separately
+ *   - Mindeststunden/Monat → fixed Soll of every monthly statement
  * Wages are dated: a shift is paid with the rate valid on its start day, so
  * a raise never changes months that are already settled.
  * Only admins see and edit wages (RLS on employee_pay_rates).
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Euro, Loader2, MapPinned, Plus, Trash2 } from 'lucide-react'
+import { Clock, Euro, Loader2, MapPinned, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -49,6 +50,8 @@ export function PayAndStateCard({ employeeId, organizationId }: { employeeId: st
 
   const [state, setState] = useState<string | null>(null)
   const [savingState, setSavingState] = useState(false)
+  const [minHours, setMinHours] = useState('')
+  const [savedMinHours, setSavedMinHours] = useState('')
   const [rates, setRates] = useState<PayRateRow[]>([])
   const [loading, setLoading] = useState(true)
   const [ratesError, setRatesError] = useState<string | null>(null)
@@ -57,7 +60,10 @@ export function PayAndStateCard({ employeeId, organizationId }: { employeeId: st
 
   const load = useCallback(async () => {
     setLoading(true)
-    const prof = await supabase.from('profiles').select('federal_state').eq('id', employeeId).maybeSingle()
+    const prof = await supabase.from('profiles').select('federal_state, min_hours_month').eq('id', employeeId).maybeSingle()
+    const hours = prof.data ? String(Number(prof.data.min_hours_month)).replace('.', ',') : ''
+    setMinHours(hours)
+    setSavedMinHours(hours)
     setState(prof.error ? null : (prof.data?.federal_state ?? 'NW'))
     if (isAdmin) {
       const { data, error } = await supabase
@@ -94,6 +100,21 @@ export function PayAndStateCard({ employeeId, organizationId }: { employeeId: st
     } else {
       toast.success(L(`Bundesland: ${stateName(next)}`, `Federal state: ${stateName(next)}`))
     }
+  }
+
+  const saveMinHours = async () => {
+    const n = Number(minHours.trim().replace(',', '.'))
+    if (!minHours.trim() || !Number.isFinite(n) || n < 0 || n > 744) {
+      toast.error(L('Bitte Mindeststunden zwischen 0 und 744 eingeben', 'Enter minimum hours between 0 and 744'))
+      return
+    }
+    const { error } = await supabase.from('profiles').update({ min_hours_month: n }).eq('id', employeeId)
+    if (error) {
+      toast.error(L('Mindeststunden konnten nicht gespeichert werden', 'Could not save the minimum hours'))
+      return
+    }
+    setSavedMinHours(minHours)
+    toast.success(L('Mindeststunden gespeichert', 'Minimum hours saved'))
   }
 
   const wage = parseEuro(form.wage)
@@ -180,6 +201,20 @@ export function PayAndStateCard({ employeeId, organizationId }: { employeeId: st
         )}
         <p className="text-xs text-slate-500">
           {L('Feiertagszuschlag (50 %) gilt für die gesetzlichen Feiertage dieses Bundeslands.', 'The holiday premium (50 %) applies to the public holidays of this state.')}
+        </p>
+        <h3 className="flex items-center gap-2 pt-3 text-[11px] font-black uppercase tracking-widest text-[#0064E0]">
+          <Clock className="w-4 h-4" /> {L('Mindeststunden/Monat', 'Minimum hours/month')}
+        </h3>
+        {isAdmin ? (
+          <div className="flex flex-wrap gap-2">
+            <Input inputMode="decimal" value={minHours} onChange={(e) => setMinHours(e.target.value)} className="h-11 w-24 rounded-xl font-bold tabular-nums" aria-label={L('Mindeststunden/Monat', 'Minimum hours/month')} />
+            <Button onClick={saveMinHours} disabled={loading || minHours === savedMinHours} className="h-11 rounded-xl bg-[#0064E0] hover:bg-[#0050B4] font-bold">{L('Speichern', 'Save')}</Button>
+          </div>
+        ) : (
+          <p className="text-sm font-bold text-slate-900">{savedMinHours} {L('Std.', 'h')}</p>
+        )}
+        <p className="text-xs text-slate-500">
+          {L('Feste Sollstunden im Monatsnachweis, unabhängig von Kalendertagen, Urlaub und Krankheit.', 'Fixed target in the monthly statement, independent of calendar days and absences.')}
         </p>
       </div>
 

@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import type { Plan } from '@/lib/types'
 import { useTranslation } from '@/lib/i18n'
-import { formatDateDE, formatHours, formatShiftRange, weekdayName } from '@/lib/time/format'
+import { formatDateDE, formatHours, formatHoursClock, formatShiftRange, weekdayName } from '@/lib/time/format'
 import { hoursBetween, localDateKey } from '@/lib/time/shift-hours'
 import { PLAN_STATUS } from './PlanCard'
 
@@ -80,6 +80,7 @@ export function PlanDetailDialog({ plan, open, onOpenChange, employeeName, onRea
           {plan.location && row(<MapPin className="w-4 h-4 text-blue-600" />, L('Einsatzort', 'Location'), plan.location)}
           {plan.overnight_stay && row(<Moon className="w-4 h-4 text-blue-600" />, L('Übernachtung', 'Overnight'), plan.hotel_address || L('Ja', 'Yes'))}
           {plan.is_gastfahrt && row(<Hotel className="w-4 h-4 text-violet-600" />, L('Fahrtart', 'Trip'), 'Gastfahrt')}
+          {(plan.gastfahrt_to_minutes ?? 0) + (plan.gastfahrt_from_minutes ?? 0) > 0 && row(<Hotel className="w-4 h-4 text-violet-600" />, L('Gastfahrt gesamt', 'Guest trips total'), `${formatHoursClock(((plan.gastfahrt_to_minutes ?? 0) + (plan.gastfahrt_from_minutes ?? 0)) / 60)} ${L('Std.', 'h')} (${L('zum Dienst', 'to duty')} ${formatHoursClock((plan.gastfahrt_to_minutes ?? 0) / 60)} · ${L('vom Dienst', 'from duty')} ${formatHoursClock((plan.gastfahrt_from_minutes ?? 0) / 60)})`)}
           {plan.notes && row(<StickyNote className="w-4 h-4 text-amber-600" />, L('Hinweise', 'Notes'), <span className="font-semibold whitespace-pre-wrap">{plan.notes}</span>)}
           {plan.status === 'rejected' && plan.rejection_reason && row(<XCircle className="w-4 h-4 text-red-600" />, L('Ablehnungsgrund', 'Rejection reason'), plan.rejection_reason)}
         </div>

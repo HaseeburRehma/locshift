@@ -21,18 +21,15 @@ function entry(date: string, start: string, end: string | null, extra: Partial<R
 }
 
 describe('buildMonthlyReport', () => {
-  it('Soll = weekly/5 × Mo–Fr without holidays, minus vacation weekdays', () => {
-    // Oct 2026: 22 weekdays, 03.10. is a Saturday → 22 target days.
+  it('Soll = fixed minimum hours; vacation counts Mo–Fr without holidays but never lowers it', () => {
     const r = buildMonthlyReport({
       employee: EMP,
       month: '2026-10',
       entries: [],
-      weeklyTargetHours: 40,
+      minHoursMonth: 160,
       absences: [{ employee_id: EMP.id, start_date: '2026-10-05', end_date: '2026-10-11', kind: 'vacation' }],
     })
-    expect(r.totals.weekdays).toBe(22)
-    expect(r.totals.absenceWeekdays).toBe(5)
-    expect(r.totals.targetHours).toBe(8 * 17)
+    expect(r.totals.targetHours).toBe(160)
     expect(r.totals.vacationDays).toBe(5)
   })
 

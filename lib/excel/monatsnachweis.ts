@@ -10,13 +10,15 @@
 import type { Workbook, Worksheet } from 'exceljs'
 import { wageSummary, type MonthlyReport } from '@/lib/reports/monthly-report'
 import type { MonthOverview, MultiMonthReport, OverviewRow } from '@/lib/reports/overview-report'
-import { formatDateDE, formatHoursLong } from '@/lib/time/format'
+import { formatDateDE, formatHoursLong, formatHoursClock } from '@/lib/time/format'
 import { localDateKey, shiftIssueLabel } from '@/lib/time/shift-hours'
 import { surchargeLegend } from '@/lib/time/zuschlag'
 import { stateName } from '@/lib/time/holidays'
 
 const BLUE = 'FF0064E0'
 const HOURS = '0.00'
+/** Duration as h:mm (value = hours / 24). */
+const CLOCK = '[h]:mm'
 const EURO = '#,##0.00 "€"'
 
 async function newWorkbook(): Promise<Workbook> {
@@ -94,9 +96,9 @@ export async function downloadMonatsnachweisXlsx(report: MonthlyReport, filename
   ws.addRow([
     'Sollstunden',
     '',
-    t.targetHours == null ? 'nicht hinterlegt' : t.targetHours,
+    t.targetHours,
     '',
-    t.targetHours == null ? '' : `${t.weekdays - t.absenceWeekdays} Tage × ${t.dailyTargetHours} Std.`,
+    'Mindeststunden/Monat',
   ])
   ws.addRow(['Freigabestatus', '', report.approval.label + (report.hasCorrections ? ' · enthält Korrekturen' : '')])
   ws.addRow(['Erstellt am', '', new Date(report.createdAt)])
@@ -106,7 +108,7 @@ export async function downloadMonatsnachweisXlsx(report: MonthlyReport, filename
 
   const headerRowNumber = 7
   ws.getRow(headerRowNumber).values = [
-    'Datum', 'Tag', 'Beginn', 'Ende', 'Pause (Min.)', 'Arbeitszeit (Std.)', 'Gastfahrt (Std.)', 'Spesen (€)',
+    'Datum', 'Tag', 'Beginn', 'Ende', 'Pause (Min.)', 'Arbeitszeit (Std.)', 'Gastfahrt gesamt (h:mm)', 'Spesen (€)',
     'Übernachtung', 'Nacht 25 % (Std.)', 'Nacht 40 % (Std.)', 'Sonntag 50 % (Std.)', 'Feiertag 50 % (Std.)', '25./26.12. 150 % (Std.)', '31.12. ab 12 Uhr 125 % (Std.)', 'Status / Bemerkung',
   ]
   styleHeader(ws, headerRowNumber)
@@ -153,7 +155,7 @@ export async function downloadMonatsnachweisXlsx(report: MonthlyReport, filename
         r.end ? `${r.end}${r.endDayOffset > 0 ? ` (+${r.endDayOffset})` : ''}` : '–',
         r.breakMinutes,
         r.workHours || null,
-        r.gastfahrtHours || null,
+        r.gastfahrtHours / 24 || null,
         r.spesen || null,
         r.overnight ? 'ja' : 'nein',
         r.night25 || null,
@@ -164,7 +166,8 @@ export async function downloadMonatsnachweisXlsx(report: MonthlyReport, filename
         r.newYearsEve || null,
         remarks.join(' · '),
       ])
-      for (const col of [6, 7, 10, 11, 12, 13, 14, 15]) row.getCell(col).numFmt = HOURS
+      for (const col of [6, 10, 11, 12, 13, 14, 15]) row.getCell(col).numFmt = HOURS
+      row.getCell(7).numFmt = CLOCK
       row.getCell(8).numFmt = EURO
       if (r.issues.length) row.getCell(16).font = { bold: true, color: { argb: 'FFB91C1C' } }
       else if (r.status !== 'approved') row.getCell(16).font = { color: { argb: 'FFB45309' } }
@@ -172,11 +175,12 @@ export async function downloadMonatsnachweisXlsx(report: MonthlyReport, filename
   }
 
   const sumRow = ws.addRow([
-    'Summe', '', '', '', '', t.workHours, t.gastfahrtHours, t.spesenFromEntries, `${t.overnightCount}× ja`,
+    'Summe', '', '', '', '', t.workHours, t.gastfahrtHours / 24, t.spesenFromEntries, `${t.overnightCount}× ja`,
     t.night25, t.night40, t.sunday, t.holiday, t.christmas, t.newYearsEve, '',
   ])
   sumRow.font = { bold: true }
-  for (const col of [6, 7, 10, 11, 12, 13, 14, 15]) sumRow.getCell(col).numFmt = HOURS
+  for (const col of [6, 10, 11, 12, 13, 14, 15]) sumRow.getCell(col).numFmt = HOURS
+  sumRow.getCell(7).numFmt = CLOCK
   sumRow.getCell(8).numFmt = EURO
   sumRow.eachCell({ includeEmpty: true }, (c) => {
     c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } }
@@ -196,9 +200,9 @@ export async function downloadMonatsnachweisXlsx(report: MonthlyReport, filename
 
   block('Monatssummen – Stunden')
   line('Arbeitstage', t.workingDays)
-  line('Sollstunden', t.targetHours, HOURS)
+  line('Sollstunden (Mindeststunden/Monat)', t.targetHours, HOURS)
   line('Arbeitszeit (ohne Gastfahrt)', t.workHours, HOURS)
-  line('Gastfahrt (separat ausgewiesen)', t.gastfahrtHours, HOURS)
+  line('Gastfahrt gesamt im Monat (separat)', t.gastfahrtHours / 24, CLOCK)
   line('Iststunden (nur Arbeitszeit)', t.actualHours, HOURS)
   line('Differenz Ist – Soll', t.differenceHours, HOURS)
   for (const l of t.surchargeLines) line(`Zuschlag ${l.label}`, l.hours, HOURS)
@@ -217,7 +221,7 @@ export async function downloadMonatsnachweisXlsx(report: MonthlyReport, filename
   }
   if (t.gastfahrtHours > 0) {
     const gw = wageSummary(t, 'de', 'guest')
-    line(`Gastfahrt (${t.gastfahrtHours.toFixed(2).replace('.', ',')} Std.${gw ? ` × ${gw}` : ''})`, t.gastfahrtAmount ?? 'Gastfahrt-Stundenlohn fehlt', EURO)
+    line(`Gastfahrt (${formatHoursClock(t.gastfahrtHours)} Std.${gw ? ` × ${gw}` : ''})`, t.gastfahrtAmount ?? 'Gastfahrt-Stundenlohn fehlt', EURO)
   }
   for (const l of t.spesen) line(`Spesen: ${l.count} × ${l.label}`, l.amount, EURO)
   if (t.perDiemClaims.count) line(`Spesenanträge (${t.perDiemClaims.count})`, t.perDiemClaims.amount, EURO)
@@ -245,7 +249,7 @@ function overviewSheet(ws: Worksheet, title: string, subtitle: string, rows: Ove
   ws.addRow([])
   const headerRowNumber = 4
   ws.getRow(headerRowNumber).values = [
-    firstCol, 'Soll (Std.)', 'Arbeitszeit (Std.)', 'Gastfahrt (Std.)', 'Ist (Std.)', 'Differenz (Std.)',
+    firstCol, 'Soll (Std.)', 'Arbeitszeit (Std.)', 'Gastfahrt gesamt (h:mm)', 'Ist (Std.)', 'Differenz (Std.)',
     'Urlaub (Tage)', 'Krank (Tage)', 'Arbeitstage', 'Offene Einträge', 'Fehlerhafte Einträge', 'Fehlende Schichten',
     'Nacht 25 % (Std.)', 'Nacht 40 % (Std.)', 'Sonntag 50 % (Std.)', 'Feiertag 50 % (Std.)', '25./26.12. 150 % (Std.)', '31.12. 125 % (Std.)',
     'Zuschläge (€)', 'Gastfahrt (€)', 'Spesen (€)', 'Sonderzahlungen (€)',
@@ -253,13 +257,14 @@ function overviewSheet(ws: Worksheet, title: string, subtitle: string, rows: Ove
   styleHeader(ws, headerRowNumber)
   const put = (r: OverviewRow, bold = false) => {
     const row = ws.addRow([
-      r.label, r.targetHours, r.workHours, r.gastfahrtHours, r.actualHours, r.differenceHours,
+      r.label, r.targetHours, r.workHours, r.gastfahrtHours / 24, r.actualHours, r.differenceHours,
       r.vacationDays, r.sickDays, r.workingDays, r.openEntries, r.issueCount, r.missingShifts,
       r.night25, r.night40, r.sunday, r.holiday, r.christmas, r.newYearsEve,
       r.surchargeTotal ?? 'kein Lohn', r.gastfahrtAmount ?? (r.gastfahrtHours > 0 ? 'kein Lohn' : null),
       r.spesenTotal, r.specialPaymentsTotal,
     ])
-    for (const c of [2, 3, 4, 5, 6, 13, 14, 15, 16, 17, 18]) row.getCell(c).numFmt = HOURS
+    for (const c of [2, 3, 5, 6, 13, 14, 15, 16, 17, 18]) row.getCell(c).numFmt = HOURS
+    row.getCell(4).numFmt = CLOCK
     for (const c of [19, 20, 21, 22]) row.getCell(c).numFmt = EURO
     if (bold) {
       row.font = { bold: true }

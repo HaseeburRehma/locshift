@@ -221,6 +221,8 @@ function TimesPageInner() {
         start_location_id: data.startLocationId ?? null,
         destination_location_id: data.destinationLocationId ?? null,
         is_gastfahrt: !!data.isGastfahrt,
+        gastfahrt_to_minutes: data.gastToMinutes ?? 0,
+        gastfahrt_from_minutes: data.gastFromMinutes ?? 0,
         // Entered by dispatch/admin → counts as submitted.
         submitted_at: !data.isPlanned && isManager ? now : null,
         is_verified: !data.isPlanned && isManager && !!data.approveNow,
@@ -271,6 +273,8 @@ function TimesPageInner() {
       start_location_id: data.startLocationId ?? null,
       destination_location_id: data.destinationLocationId ?? null,
       is_gastfahrt: !!data.isGastfahrt,
+      gastfahrt_to_minutes: data.gastToMinutes ?? 0,
+      gastfahrt_from_minutes: data.gastFromMinutes ?? 0,
     }
     // Clock break times are system data for employees (DB rule); only
     // dispatch/admin send corrected ones.

@@ -23,6 +23,7 @@ import Link from 'next/link'
 import { ChevronLeft, CalendarPlus, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { GastfahrtFields } from '@/components/shared/GastfahrtFields'
 import { Label } from '@/components/ui/label'
 import { useTranslation } from '@/lib/i18n'
 import { useUser } from '@/lib/user-context'
@@ -51,6 +52,8 @@ export default function BulkPlansPage() {
   const [endTime, setEndTime]     = useState('14:00')
   const [location, setLocation]   = useState('')
   const [notes, setNotes]         = useState('')
+  const [gastTo, setGastTo]       = useState(0)
+  const [gastFrom, setGastFrom]   = useState(0)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -111,6 +114,8 @@ export default function BulkPlansPage() {
           status: 'assigned',
           notes: notes || null,
           location: location || null,
+          gastfahrt_to_minutes: gastTo,
+          gastfahrt_from_minutes: gastFrom,
           creator_id: profile!.id,
         } as any,
         { dates: dateEntries, employeeIds: selectedEmployees },
@@ -206,6 +211,8 @@ export default function BulkPlansPage() {
           <Input value={notes} onChange={e => setNotes(e.target.value)} />
         </div>
       </div>
+
+      <GastfahrtFields toMinutes={gastTo} fromMinutes={gastFrom} onChange={(to, from) => { setGastTo(to); setGastFrom(from) }} locale={locale === 'de' ? 'de' : 'en'} />
 
       {/* Employee multi-select */}
       <div className="space-y-2">

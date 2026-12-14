@@ -32,6 +32,7 @@ import { addDays, localDateKey, localTimeKey, toInstantIso } from '@/lib/time/sh
 import LocationPickerModal from './LocationPickerModal'
 import { ShiftTemplatePicker, type TemplatePayload } from './ShiftTemplatePicker'
 import { BetriebsstelleSelector } from './BetriebsstelleSelector'
+import { GastfahrtFields } from './GastfahrtFields'
 import { DateField } from '@/components/shared/DateField'
 
 interface PlanFormProps {
@@ -89,8 +90,11 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
   // selectors share a single source of truth (was the bug where the
   // destination dropdown sometimes appeared empty due to two parallel
   // hook instances racing on first render).
-  // Phase 3 #10 — Gastfahrt (employee travels as passenger)
+  // Old marking of a whole shift as Gastfahrt — only still shown on plans that have it.
   const [isGastfahrt, setIsGastfahrt] = useState<boolean>(initialPlan?.is_gastfahrt ?? false)
+  // Gastfahrt zum / vom Dienst (minutes)
+  const [gastTo, setGastTo] = useState(initialPlan?.gastfahrt_to_minutes ?? 0)
+  const [gastFrom, setGastFrom] = useState(initialPlan?.gastfahrt_from_minutes ?? 0)
 
   // Phase 2 #8 — shift templates
   const applyTemplate = (tpl: ShiftTemplate) => {
@@ -198,6 +202,8 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
             start_location_id: startLocationId,
             destination_location_id: destinationLocationId,
             is_gastfahrt: isGastfahrt,
+            gastfahrt_to_minutes: gastTo,
+            gastfahrt_from_minutes: gastFrom,
             updated_at: new Date().toISOString(),
           })
           .eq('id', initialPlan.id)
@@ -242,6 +248,8 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
               start_location_id: startLocationId,
               destination_location_id: destinationLocationId,
               is_gastfahrt: isGastfahrt,
+              gastfahrt_to_minutes: gastTo,
+              gastfahrt_from_minutes: gastFrom,
             })
 
           }
@@ -445,7 +453,7 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
                     {locale === 'de' ? 'Start- & Zielort' : 'Start & Destination'}
                   </h3>
                   <p className="text-[11px] font-medium text-slate-400 tracking-wide mt-2">
-                    {locale === 'de' ? 'Betriebsstellen · Fahrtart' : 'Operational Locations · Travel Mode'}
+                    {locale === 'de' ? 'Betriebsstellen · Gastfahrt' : 'Operational Locations · Guest trips'}
                   </p>
                 </div>
 
@@ -469,7 +477,14 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
                   />
                 </div>
 
-                {/* Phase 3 #10 — Gastfahrt toggle */}
+                <GastfahrtFields
+                  toMinutes={gastTo}
+                  fromMinutes={gastFrom}
+                  onChange={(to, from) => { setGastTo(to); setGastFrom(from) }}
+                  locale={locale}
+                />
+
+                {initialPlan?.is_gastfahrt && (
                 <label className="flex items-center justify-between p-5 rounded-2xl bg-slate-50/50 border border-slate-100 cursor-pointer hover:bg-slate-50 transition-all">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
@@ -477,7 +492,7 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-slate-900">
-                        {locale === 'de' ? 'Gastfahrt' : 'Passenger Travel (Gastfahrt)'}
+                        {locale === 'de' ? 'Ganze Schicht als Gastfahrt' : 'Whole shift is a Gastfahrt'}
                       </p>
                       <p className="text-[11px] font-medium tracking-wide text-slate-400 leading-snug mt-0.5">
                         {locale === 'de'
@@ -488,6 +503,7 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
                   </div>
                   <Switch checked={isGastfahrt} onCheckedChange={setIsGastfahrt} />
                 </label>
+                )}
               </div>
             </div>
 

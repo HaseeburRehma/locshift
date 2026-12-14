@@ -22,7 +22,7 @@ import { useUser } from '@/lib/user-context'
 import { useTranslation } from '@/lib/i18n'
 import { loadReportSources, type ReportSources } from '@/lib/reports/load-sources'
 import { buildMonthOverview, buildMultiMonthReport, type OverviewRow, type OverviewTotals } from '@/lib/reports/overview-report'
-import { formatEuro, formatHours, formatSignedHours, monthShort } from '@/lib/time/format'
+import { formatEuro, formatHours, formatHoursClock, formatSignedHours, monthShort } from '@/lib/time/format'
 import { buildMonthOverviewPdf, buildMultiMonthPdf } from '@/lib/pdf/overview-reports'
 import { downloadMonthOverviewXlsx, downloadMultiMonthXlsx } from '@/lib/excel/monatsnachweis'
 import { DateField } from '@/components/shared/DateField'
@@ -126,7 +126,7 @@ function OverviewReports() {
     if (!sources || tab !== 'month') return null
     return buildMonthOverview({
       month,
-      employees: employees.map((e) => ({ id: e.id, name: e.name, weeklyTargetHours: e.weeklyTargetHours, federalState: e.federalState, pay: e.pay })),
+      employees: employees.map((e) => ({ id: e.id, name: e.name, minHoursMonth: e.minHoursMonth, federalState: e.federalState, pay: e.pay })),
       entries: sources.entries,
       absences: sources.absences,
       specialPayments: sources.specialPayments,
@@ -143,7 +143,7 @@ function OverviewReports() {
     const emp = sources.employees.find((e) => e.id === employeeId)
     if (!emp) return null
     return buildMultiMonthReport({
-      employee: { id: emp.id, name: emp.name, weeklyTargetHours: emp.weeklyTargetHours, federalState: emp.federalState, pay: emp.pay },
+      employee: { id: emp.id, name: emp.name, minHoursMonth: emp.minHoursMonth, federalState: emp.federalState, pay: emp.pay },
       from: from <= to ? from : to,
       to: from <= to ? to : from,
       entries: sources.entries,
@@ -345,7 +345,7 @@ function OverviewTable({
                 <td className="px-4 py-2.5 font-bold text-slate-900">{r.label}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{h(r.targetHours)}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums font-bold">{h(r.workHours)}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums text-violet-700">{h(r.gastfahrtHours)}</td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-violet-700">{formatHoursClock(r.gastfahrtHours)}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums font-black">{h(r.actualHours)}</td>
                 <td className={cn('px-4 py-2.5 text-right tabular-nums', (r.differenceHours ?? 0) < 0 ? 'text-amber-700' : 'text-emerald-700')}>
                   {r.differenceHours == null ? '–' : formatSignedHours(r.differenceHours, locale)}
@@ -364,7 +364,7 @@ function OverviewTable({
               <td className="px-4 py-3">{totalsLabel}</td>
               <td className="px-4 py-3 text-right tabular-nums">{h(totals.targetHours)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{h(totals.workHours)}</td>
-              <td className="px-4 py-3 text-right tabular-nums">{h(totals.gastfahrtHours)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{formatHoursClock(totals.gastfahrtHours)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{h(totals.actualHours)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{totals.differenceHours == null ? '–' : formatSignedHours(totals.differenceHours, locale)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{totals.vacationDays}</td>

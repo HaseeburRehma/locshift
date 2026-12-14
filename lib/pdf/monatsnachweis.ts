@@ -12,7 +12,7 @@
 import { jsPDF } from 'jspdf'
 import autoTable, { type CellInput, type RowInput } from 'jspdf-autotable'
 import { wageSummary, type MonthlyReport, type MonthlyReportRow } from '@/lib/reports/monthly-report'
-import { formatDateDE, formatEuro, formatHours, formatHoursLong, formatSignedHours } from '@/lib/time/format'
+import { formatDateDE, formatEuro, formatHours, formatHoursClock, formatHoursLong, formatSignedHours } from '@/lib/time/format'
 import { shiftIssueLabel } from '@/lib/time/shift-hours'
 import { stateName } from '@/lib/time/holidays'
 import { surchargeLegend } from '@/lib/time/zuschlag'
@@ -71,10 +71,7 @@ export function buildMonatsnachweisPdf(report: MonthlyReport): jsPDF {
   doc.setTextColor(...BLUE)
   doc.text(pdfText(report.monthLabel), marginX, 21)
 
-  const sollLabel =
-    t.targetHours == null
-      ? 'nicht hinterlegt'
-      : `${formatHours(t.targetHours, 'de')} Std. (${t.weekdays - t.absenceWeekdays} Tage x ${formatHours(t.dailyTargetHours, 'de')} Std.)`
+  const sollLabel = `${formatHours(t.targetHours, 'de')} Std. (Mindeststunden/Monat)`
   const headerRows: [string, string][] = [
     ['Mitarbeiter', report.employee.name],
     ['Monat', report.monthLabel],
@@ -95,7 +92,7 @@ export function buildMonatsnachweisPdf(report: MonthlyReport): jsPDF {
 
   // ── Daily table ──────────────────────────────────────────────────────
   const head: RowInput[] = [[
-    'Datum', 'Tag', 'Beginn', 'Ende', 'Pause\n(Min.)', 'Arbeitszeit\n(Std.)', 'Gastfahrt\n(Std.)',
+    'Datum', 'Tag', 'Beginn', 'Ende', 'Pause\n(Min.)', 'Arbeitszeit\n(Std.)', 'Gastfahrt\ngesamt',
     'Spesen\n(€)', 'Über-\nnachtung', 'Nacht\n25 %', 'Nacht\n40 %', 'Sonntag\n50 %', 'Feiertag\n50 %', '25./26.12.\n150 %', '31.12.\n125 %', 'Status / Bemerkung',
   ]]
 
@@ -150,7 +147,7 @@ export function buildMonatsnachweisPdf(report: MonthlyReport): jsPDF {
         r.end ? `${r.end}${r.endDayOffset > 0 ? ` (+${r.endDayOffset})` : ''}` : '–',
         String(r.breakMinutes),
         h(r.workHours),
-        h(r.gastfahrtHours),
+        r.gastfahrtHours ? formatHoursClock(r.gastfahrtHours) : '',
         r.spesen ? formatHours(r.spesen, 'de') : '',
         r.overnight ? { content: 'ja', styles: { fontStyle: 'bold', textColor: [21, 128, 61] } } : 'nein',
         h(r.night25),
@@ -168,7 +165,7 @@ export function buildMonatsnachweisPdf(report: MonthlyReport): jsPDF {
   const foot: RowInput[] = [[
     { content: 'Summe', colSpan: 5, styles: { halign: 'left' } },
     formatHours(t.workHours, 'de'),
-    formatHours(t.gastfahrtHours, 'de'),
+    formatHoursClock(t.gastfahrtHours),
     formatHours(t.spesenFromEntries, 'de'),
     `${t.overnightCount}x ja`,
     formatHours(t.night25, 'de'),
@@ -223,11 +220,11 @@ export function buildMonatsnachweisPdf(report: MonthlyReport): jsPDF {
 
   const hoursRows: RowInput[] = [
     ['Arbeitstage', String(t.workingDays)],
-    ['Sollstunden', t.targetHours == null ? 'nicht hinterlegt' : `${formatHours(t.targetHours, 'de')} Std.`],
+    ['Sollstunden (Mindeststunden/Monat)', `${formatHours(t.targetHours, 'de')} Std.`],
     ['Arbeitszeit (ohne Gastfahrt)', `${formatHours(t.workHours, 'de')} Std.`],
-    ['Gastfahrt (separat ausgewiesen)', `${formatHours(t.gastfahrtHours, 'de')} Std.`],
+    ['Gastfahrt gesamt im Monat (separat)', `${formatHoursClock(t.gastfahrtHours)} Std.`],
     ['Iststunden (nur Arbeitszeit)', `${formatHours(t.actualHours, 'de')} Std.`],
-    ['Differenz Ist - Soll', t.differenceHours == null ? '–' : `${pdfText(formatSignedHours(t.differenceHours, 'de'))} Std.`],
+    ['Differenz Ist - Soll', `${pdfText(formatSignedHours(t.differenceHours, 'de'))} Std.`],
     ...t.surchargeLines.map((l) => [pdfText(`Zuschlag ${l.label}`), `${formatHours(l.hours, 'de')} Std.`] as RowInput),
     ['Urlaubstage / Krankheitstage (ganze Tage)', `${t.vacationDays} / ${t.sickDays}`],
   ]
@@ -243,7 +240,7 @@ export function buildMonatsnachweisPdf(report: MonthlyReport): jsPDF {
   if (t.gastfahrtHours > 0) {
     const gw = wageSummary(t, 'de', 'guest')
     payRows.push([
-      pdfText(`Gastfahrt (${formatHours(t.gastfahrtHours, 'de')} Std.${gw ? ` x ${gw}` : ''})`),
+      pdfText(`Gastfahrt (${formatHoursClock(t.gastfahrtHours)} Std.${gw ? ` x ${gw}` : ''})`),
       t.gastfahrtAmount == null ? 'Gastfahrt-Stundenlohn fehlt' : formatEuro(t.gastfahrtAmount, 'de'),
     ])
   }

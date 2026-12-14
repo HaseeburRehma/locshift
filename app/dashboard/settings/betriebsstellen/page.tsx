@@ -317,6 +317,7 @@ export default function BetriebsstellenPage() {
                     <td className="px-4 py-2.5 font-mono text-xs font-black text-slate-700">{loc.short_code || '—'}</td>
                     <td className="px-4 py-2.5 font-bold text-slate-900">
                       {loc.name}
+                      {loc.ibnr && <span className="ml-2 text-[10px] font-semibold text-slate-400">IBNR {loc.ibnr}</span>}
                       {ril100StatusLabel(loc.ril100_status) && (
                         <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-black uppercase text-amber-700">RIL100: {ril100StatusLabel(loc.ril100_status)}</span>
                       )}

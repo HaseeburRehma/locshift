@@ -121,6 +121,9 @@ export interface Plan {
   destination_location_id?: string | null
   // Phase 3 #10 — Gastfahrt
   is_gastfahrt?: boolean
+  /** Gastfahrt zum / vom Dienst in minutes — separate from net_hours. */
+  gastfahrt_to_minutes?: number
+  gastfahrt_from_minutes?: number
   created_at: string
   updated_at: string
   // Joined fields
@@ -150,6 +153,8 @@ export interface OperationalLocation {
   ril100_type?: string | null
   ril100_status?: string | null
   plc_code?: string | null
+  /** Station number (IBNR), unique per organisation. */
+  ibnr?: string | null
   /** "RIL100 30.10.2026" for imported rows, null when created in the app. */
   source?: string | null
   created_at: string
@@ -224,6 +229,9 @@ export interface TimeEntry {
   destination_location_id?: string | null
   // Phase 3 #10 — Gastfahrt
   is_gastfahrt?: boolean
+  /** Gastfahrt zum / vom Dienst in minutes — separate from net_hours. */
+  gastfahrt_to_minutes?: number
+  gastfahrt_from_minutes?: number
   created_at: string
   updated_at: string
   // Joined
@@ -280,6 +288,9 @@ export interface TimeEntryFormData {
   destinationLocationId?: string | null
   // Phase 3 #10 — Gastfahrt
   isGastfahrt?: boolean
+  /** Gastfahrt zum / vom Dienst in minutes. */
+  gastToMinutes?: number
+  gastFromMinutes?: number
   // Client CR May 2026 — Admin/Dispatcher may enter a shift on behalf
   // of another employee. When set, the row is inserted with
   // employee_id = employeeId; ignored on the employee self-entry path.

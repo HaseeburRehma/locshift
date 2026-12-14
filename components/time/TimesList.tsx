@@ -9,7 +9,7 @@ import { format, isThisWeek, isThisMonth, parseISO } from 'date-fns'
 import { de as deLocale } from 'date-fns/locale'
 import { useTranslation } from '@/lib/i18n'
 import { entryNetHours, endDayOffset, shiftIssueLabel, shiftIssues } from '@/lib/time/shift-hours'
-import { formatHours, formatTimeOfDay } from '@/lib/time/format'
+import { formatHours, formatHoursClock, formatTimeOfDay } from '@/lib/time/format'
 import { ENTRY_STATUS_STYLE, entryStatus, entryStatusLabel } from '@/lib/times/entry-status'
 
 interface TimesListProps {
@@ -221,6 +221,11 @@ export function TimesList({ entries, userRole, onEntryClick, onAddClick, onToggl
           >
             <UserCheck className="w-3 h-3" />
             Gast
+          </span>
+        )}
+        {(entry.gastfahrt_to_minutes ?? 0) + (entry.gastfahrt_from_minutes ?? 0) > 0 && (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-violet-100/70 text-violet-700 tabular-nums">
+            {L('Gastfahrt gesamt', 'Guest trips total')} {formatHoursClock(((entry.gastfahrt_to_minutes ?? 0) + (entry.gastfahrt_from_minutes ?? 0)) / 60)}
           </span>
         )}
       </div>

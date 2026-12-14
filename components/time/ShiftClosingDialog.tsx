@@ -9,7 +9,7 @@
  * submits. A break of 0 minutes never blocks submitting.
  */
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Info, Loader2, Moon, Send, Undo2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -21,10 +21,12 @@ import type { TimeEntry } from '@/lib/types'
 import type { SubmitShiftValues } from '@/hooks/useTimeTracking'
 import { useTranslation } from '@/lib/i18n'
 import { useUser } from '@/lib/user-context'
-import { calculateShiftTimes, isValidDate, isValidTime, localDateKey, localTimeKey } from '@/lib/time/shift-hours'
+import { calculateShiftTimes, localDateKey, localTimeKey } from '@/lib/time/shift-hours'
 import { formatDateDE, formatEuro, formatHours, formatHoursLong, weekdayName } from '@/lib/time/format'
 import { calculateSpesen, spesenTierLabel } from '@/lib/spesen'
 import { DateField } from '@/components/shared/DateField'
+import { GastfahrtFields } from '@/components/shared/GastfahrtFields'
+import { missingShiftFields, type ShiftField } from '@/lib/times/required-fields'
 
 interface ShiftClosingDialogProps {
   entry: TimeEntry | null
@@ -49,6 +51,11 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
   const [breakMinutes, setBreakMinutes] = useState('0')
   const [overnight, setOvernight] = useState(false)
   const [notes, setNotes] = useState('')
+  const [gastTo, setGastTo] = useState(0)
+  const [gastFrom, setGastFrom] = useState(0)
+  /** "Schicht absenden" was clicked: missing fields are marked from now on. */
+  const [attempted, setAttempted] = useState(false)
+  const gridRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const plan = entry?.plan && entry.plan.start_time && entry.plan.end_time ? entry.plan : null
@@ -63,6 +70,9 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
     setBreakMinutes(String(entry.break_minutes ?? 0))
     setOvernight(!!entry.overnight_stay)
     setNotes(entry.notes ?? '')
+    setGastTo(entry.gastfahrt_to_minutes ?? 0)
+    setGastFrom(entry.gastfahrt_from_minutes ?? 0)
+    setAttempted(false)
     // Only when another shift is opened: the stored copy arriving after
     // "Beenden" must not wipe what the employee already changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,11 +84,12 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
     [date, startTime, endTime, brk],
   )
 
+  const missing = missingShiftFields({ date, startTime, endTime }, locale === 'de' ? 'de' : 'en')
+  const fieldError = (f: ShiftField) => (attempted ? missing.find((m) => m.field === f)?.message : undefined)
   const errors: string[] = []
   const warnings: string[] = []
-  if (!isValidDate(date)) errors.push(L('Bitte ein gültiges Datum eingeben.', 'Please enter a valid date.'))
-  if (!isValidTime(startTime) || !isValidTime(endTime)) {
-    errors.push(L('Bitte Beginn und Ende im Format HH:MM eingeben.', 'Please enter start and end as HH:MM.'))
+  if (missing.some((m) => m.field !== 'date')) {
+    // Named below each field once the user tries to submit.
   } else if (startTime === endTime) {
     errors.push(L('Ende entspricht dem Beginn.', 'End equals start.'))
   } else if (shift.netHours <= 0) {
@@ -120,7 +131,14 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
   const spesen = calculateSpesen(shift.netHours, overnight, spesenRates)
 
   const handleSubmit = async () => {
-    if (!entry || errors.length) return
+    if (!entry) return
+    if (missing.length || errors.length) {
+      setAttempted(true)
+      const first = gridRef.current?.querySelectorAll<HTMLInputElement>('input')[missing.length ? ['date', 'startTime', 'endTime'].indexOf(missing[0].field) : 0]
+      first?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      first?.focus({ preventScroll: true })
+      return
+    }
     setSubmitting(true)
     const ok = await onSubmit(entry.id, {
       date,
@@ -128,6 +146,8 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
       endTime,
       breakMinutes: brk,
       overnightStay: overnight,
+      gastToMinutes: gastTo,
+      gastFromMinutes: gastFrom,
       notes,
     })
     setSubmitting(false)
@@ -154,7 +174,7 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
           {/* Comparison — three columns from tablet width up; on phones each
               field is a block with planned/recorded chips above the input
               (QA P0-3: no horizontal scrolling at 375–1920 px). */}
-          <div className="space-y-3 sm:space-y-2">
+          <div ref={gridRef} className="space-y-3 sm:space-y-2">
             <div className={cn(compareRow, 'hidden sm:grid')}>
               <span />
               <span className={cn(cellLabel, 'text-center')}>{L('Geplant', 'Planned')}</span>
@@ -162,13 +182,13 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
               <span className={cn(cellLabel, 'text-center text-[#0064E0]')}>{L('Absenden', 'Submit')}</span>
             </div>
 
-            <CompareRow label={L('Datum', 'Date')} planned={plan ? formatDateDE(dayOf(plan.start_time)).slice(0, 6) : '—'} recorded={recordedStart ? formatDateDE(dayOf(recordedStart)).slice(0, 6) : '—'} L={L}>
+            <CompareRow label={L('Datum', 'Date')} planned={plan ? formatDateDE(dayOf(plan.start_time)).slice(0, 6) : '—'} recorded={recordedStart ? formatDateDE(dayOf(recordedStart)).slice(0, 6) : '—'} L={L} error={fieldError('date')}>
               <DateField as={Input} value={date} onValueChange={setDate} className="h-11 w-full min-w-0 rounded-xl font-bold" aria-label={L('Datum absenden', 'Date to submit')} />
             </CompareRow>
-            <CompareRow label={L('Beginn', 'Start')} planned={plan ? hhmm(plan.start_time) : '—'} recorded={hhmm(recordedStart) || '—'} L={L}>
+            <CompareRow label={L('Beginn', 'Start')} planned={plan ? hhmm(plan.start_time) : '—'} recorded={hhmm(recordedStart) || '—'} L={L} error={fieldError('startTime')}>
               <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="h-11 w-full min-w-0 rounded-xl font-bold tabular-nums" aria-label={L('Beginn absenden', 'Start to submit')} />
             </CompareRow>
-            <CompareRow label={L('Ende', 'End')} planned={plan ? hhmm(plan.end_time) : '—'} recorded={hhmm(recordedEnd) || '—'} L={L}>
+            <CompareRow label={L('Ende', 'End')} planned={plan ? hhmm(plan.end_time) : '—'} recorded={hhmm(recordedEnd) || '—'} L={L} error={fieldError('endTime')}>
               <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="h-11 w-full min-w-0 rounded-xl font-bold tabular-nums" aria-label={L('Ende absenden', 'End to submit')} />
             </CompareRow>
             <CompareRow label={L('Pause', 'Break')} planned={L('nicht hinterlegt', 'not set')} recorded={entry ? `${entry.break_minutes ?? 0} Min.` : '—'} L={L}>
@@ -196,7 +216,7 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
           <div
             className={cn(
               'rounded-2xl border p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3',
-              errors.length ? 'border-red-200 bg-red-50' : 'border-blue-100 bg-blue-50/60',
+              errors.length || (attempted && missing.length) ? 'border-red-200 bg-red-50' : 'border-blue-100 bg-blue-50/60',
             )}
           >
             <div>
@@ -245,6 +265,8 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
             </p>
           )}
 
+          <GastfahrtFields toMinutes={gastTo} fromMinutes={gastFrom} onChange={(to, from) => { setGastTo(to); setGastFrom(from) }} locale={locale === 'de' ? 'de' : 'en'} />
+
           <div className="grid md:grid-cols-2 gap-4">
             <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 px-4 py-3">
               <span className="text-sm font-bold text-slate-700">{L('Übernachtung', 'Overnight stay')}</span>
@@ -280,7 +302,7 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
             </Button>
             <Button
               type="button"
-              disabled={!entry || errors.length > 0 || submitting || saving}
+              disabled={!entry || submitting || saving}
               onClick={handleSubmit}
               className="h-12 rounded-xl bg-[#0064E0] hover:bg-[#0050B4] text-white font-black uppercase text-[11px] tracking-widest"
             >
@@ -297,7 +319,7 @@ export function ShiftClosingDialog({ entry, open, onOpenChange, onSubmit, saving
 const compareRow = 'grid grid-cols-2 gap-2 sm:grid-cols-[84px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)] sm:items-center'
 const chip = 'h-11 min-w-0 flex flex-col sm:flex-row items-center justify-center rounded-xl bg-slate-50 text-sm font-bold text-slate-600 tabular-nums truncate'
 
-function CompareRow({ label, planned, recorded, L, children }: { label: string; planned: string; recorded: string; L: (de: string, en: string) => string; children: React.ReactNode }) {
+function CompareRow({ label, planned, recorded, L, error, children }: { label: string; planned: string; recorded: string; L: (de: string, en: string) => string; error?: string; children: React.ReactNode }) {
   return (
     <div className={compareRow}>
       <span className="col-span-2 sm:col-span-1 text-[10px] font-black uppercase tracking-widest text-slate-400">{label}</span>
@@ -309,7 +331,8 @@ function CompareRow({ label, planned, recorded, L, children }: { label: string; 
         <span className="sm:hidden text-[9px] font-black uppercase tracking-widest text-slate-400 leading-none">{L('Erfasst', 'Recorded')}</span>
         {recorded}
       </span>
-      <div className="col-span-2 sm:col-span-1 min-w-0">{children}</div>
+      <div className={cn('col-span-2 sm:col-span-1 min-w-0', error && '[&_input]:border-2 [&_input]:border-red-500 [&_input]:bg-red-50')}>{children}</div>
+      {error && <p role="alert" className="col-span-full text-sm font-bold text-red-600 sm:text-right">{error}</p>}
     </div>
   )
 }

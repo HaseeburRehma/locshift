@@ -21,7 +21,8 @@ export interface ReportEmployee {
   name: string
   role: string
   isActive: boolean
-  weeklyTargetHours: number | null
+  /** Mindeststunden/Monat. */
+  minHoursMonth: number | null
   /** profiles.federal_state (public holidays for surcharges). */
   federalState: string | null
   /** Hourly wages — RLS returns them only to admins and the employee. */
@@ -80,7 +81,7 @@ export async function loadReportSources(
     let q = supabase
       .from('time_entries')
       .select(
-        'id, employee_id, entered_by, plan_id, date, start_time, end_time, break_minutes, break_periods, net_hours, meal_allowance, overnight_stay, is_gastfahrt, is_planned, is_verified, submitted_at, corrected_at, notes, customer:customers(name), start_location:operational_locations!start_location_id(name, short_code), destination_location:operational_locations!destination_location_id(name, short_code)',
+        'id, employee_id, entered_by, plan_id, date, start_time, end_time, break_minutes, break_periods, net_hours, meal_allowance, overnight_stay, is_gastfahrt, gastfahrt_to_minutes, gastfahrt_from_minutes, is_planned, is_verified, submitted_at, corrected_at, notes, customer:customers(name), start_location:operational_locations!start_location_id(name, short_code), destination_location:operational_locations!destination_location_id(name, short_code)',
       )
       .eq('organization_id', opts.organizationId)
       .gte('date', start)
@@ -166,7 +167,7 @@ export async function loadReportSources(
   const empQ = () => {
     let q = supabase
       .from('profiles')
-      .select(withState ? 'id, full_name, role, is_active, target_hours, federal_state' : 'id, full_name, role, is_active, target_hours')
+      .select(withState ? 'id, full_name, role, is_active, min_hours_month, federal_state' : 'id, full_name, role, is_active, min_hours_month')
       .eq('organization_id', opts.organizationId)
     if (!opts.includeInternal) q = q.eq('is_internal', false)
     q = q
@@ -261,7 +262,7 @@ export async function loadReportSources(
     name: p.full_name || '—',
     role: String(p.role ?? 'employee').toLowerCase(),
     isActive: p.is_active !== false,
-    weeklyTargetHours: p.target_hours == null ? null : Number(p.target_hours),
+    minHoursMonth: p.min_hours_month == null ? null : Number(p.min_hours_month),
     federalState: p.federal_state ?? null,
     pay: wages.get(p.id) ?? null,
   }))

@@ -24,7 +24,7 @@ describe('planned shifts without a time entry (QA P1-1)', () => {
     expect(r.totals.missingShifts).toBe(3)
   })
   it('the overview row shows 3 missing', () => {
-    const o = buildMonthOverview({ month: '2026-10', employees: [{ id: BURAK, name: 'Burak', weeklyTargetHours: 40 }], entries: [], plans, now })
+    const o = buildMonthOverview({ month: '2026-10', employees: [{ id: BURAK, name: 'Burak' }], entries: [], plans, now })
     expect(o.rows[0].missingShifts).toBe(3)
     expect(o.totals.missingShifts).toBe(3)
   })
