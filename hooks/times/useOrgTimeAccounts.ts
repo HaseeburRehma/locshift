@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { TimeAccount } from '@/lib/types'
+import { TimeAccount, TimeEntry } from '@/lib/types'
+import { groupByMonth } from '@/lib/times/calculations'
+import { DEFAULT_MIN_HOURS_MONTH } from '@/lib/reports/monthly-report'
 import { useUser } from '@/lib/user-context'
 import { fetchAllPages } from '@/lib/supabase/paginate'
 import { useCoalescedRefetch } from '@/hooks/useCoalescedRefetch'
@@ -23,7 +25,7 @@ export function useOrganizationTimeAccounts() {
     const { data: employees, error: empError } = await hideInternal(
       supabase
         .from('profiles')
-        .select('id, full_name, role, target_hours')
+        .select('id, full_name, role, min_hours_month')
         .eq('organization_id', profile.organization_id)
         .eq('role', 'employee'),
       profile,
@@ -39,15 +41,14 @@ export function useOrganizationTimeAccounts() {
     //    shows), paged past PostgREST's 1000-row cap.
     const year = new Date().getFullYear()
     const orgId = profile.organization_id
-    const { data: entries, error: entriesError } = await fetchAllPages<{ employee_id: string; net_hours: number | null }>(
+    const { data: entries, error: entriesError } = await fetchAllPages<TimeEntry>(
       (from, to) =>
         supabase
           .from('time_entries')
-          .select('id, employee_id, net_hours')
+          // Same month grouping as the employee's own time account; Ist
+          // excludes planned placeholders and Gastfahrten (spec §5).
+          .select('id, employee_id, date, net_hours, is_planned, is_gastfahrt')
           .eq('organization_id', orgId)
-          // Ist = worked time: no planned placeholders, no Gastfahrten (spec §5).
-          .eq('is_planned', false)
-          .eq('is_gastfahrt', false)
           .gte('date', `${year}-01-01`)
           .lte('date', `${year}-12-31`)
           .order('date', { ascending: true })
@@ -61,25 +62,25 @@ export function useOrganizationTimeAccounts() {
       return
     }
 
-    const actualByEmployee = new Map<string, number>()
+    const entriesByEmployee = new Map<string, TimeEntry[]>()
     for (const e of entries) {
-      actualByEmployee.set(e.employee_id, (actualByEmployee.get(e.employee_id) ?? 0) + (Number(e.net_hours) || 0))
+      const list = entriesByEmployee.get(e.employee_id)
+      if (list) list.push(e)
+      else entriesByEmployee.set(e.employee_id, [e])
     }
 
-    // 3. Map to TimeAccount interface
-    const calculatedAccounts: TimeAccount[] = (employees as { id: string; full_name: string | null; target_hours: number }[]).map(emp => {
-      const actual_hours = actualByEmployee.get(emp.id) ?? 0
-
-      // Simple balance calculation for the overview (Actual - Target)
-      // Note: In a production system, target would be calculated per month/year
-      const balance = actual_hours - (emp.target_hours || 0)
+    // 3. Map to TimeAccount interface: target = Mindeststunden/Monat per
+    //    month (default 160), balance = sum of the monthly differences.
+    const calculatedAccounts: TimeAccount[] = (employees as { id: string; full_name: string | null; min_hours_month: number | null }[]).map(emp => {
+      const target_hours = emp.min_hours_month == null ? DEFAULT_MIN_HOURS_MONTH : Number(emp.min_hours_month)
+      const months = groupByMonth(entriesByEmployee.get(emp.id) ?? [], target_hours)
 
       return {
         employee_id: emp.id,
         full_name: emp.full_name || 'Unnamed Employee',
-        target_hours: emp.target_hours || 0,
-        actual_hours,
-        balance
+        target_hours,
+        actual_hours: months.reduce((sum, m) => sum + m.actualHours, 0),
+        balance: months.reduce((sum, m) => sum + m.difference, 0),
       }
     })
 

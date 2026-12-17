@@ -169,8 +169,45 @@ describe('time account Ist = worked time only (spec §5)', () => {
       { ...base, id: 'a', date: '2026-11-24', net_hours: 8 },
       { ...base, id: 'b', date: '2026-11-25', net_hours: 3, is_gastfahrt: true },
       { ...base, id: 'c', date: '2026-11-26', net_hours: 8, is_planned: true },
-    ] as never, [])
+    ] as never)
     expect(m[0].actualHours).toBe(8)
     expect(m[0].entries.length).toBe(3)
+  })
+})
+
+describe('time account target = Mindeststunden/Monat (160)', () => {
+  const base = { employee_id: 'u1', start_time: '2026-11-24T07:00:00Z', end_time: '2026-11-24T15:00:00Z', break_minutes: 0 }
+
+  it('uses 160 h per month by default, not plans or working days', async () => {
+    const { groupByMonth } = await import('@/lib/times/calculations')
+    const m = groupByMonth([
+      { ...base, id: 'a', date: '2026-11-24', net_hours: 170 },
+      { ...base, id: 'b', date: '2026-12-02', net_hours: 26.92 },
+    ] as never, undefined, '2026-12')
+    const nov = m.find((x) => x.key === '2026-11')!
+    const dec = m.find((x) => x.key === '2026-12')!
+    expect(nov.scheduledHours).toBe(160)
+    expect(nov.difference).toBe(10)
+    expect(dec.scheduledHours).toBe(160)
+    expect(dec.difference).toBeCloseTo(-133.08, 2)
+  })
+
+  it('uses the employee value when set, and no target for future months', async () => {
+    const { groupByMonth } = await import('@/lib/times/calculations')
+    const m = groupByMonth([
+      { ...base, id: 'a', date: '2026-12-10', net_hours: 100 },
+      { ...base, id: 'b', date: '2027-01-05', net_hours: 8, is_planned: true },
+    ] as never, 120, '2026-12')
+    expect(m.find((x) => x.key === '2026-12')!.difference).toBe(-20)
+    const jan = m.find((x) => x.key === '2027-01')!
+    expect(jan.scheduledHours).toBe(0)
+    expect(jan.difference).toBe(0)
+  })
+
+  it('absences do not reduce the target', async () => {
+    const { groupByMonth } = await import('@/lib/times/calculations')
+    const m = groupByMonth([{ ...base, id: 'a', date: '2026-10-01', net_hours: 0 }] as never, 160, '2026-12')
+    expect(m[0].scheduledHours).toBe(160)
+    expect(m[0].difference).toBe(-160)
   })
 })

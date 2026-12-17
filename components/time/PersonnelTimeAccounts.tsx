@@ -47,8 +47,8 @@ function useEmployeeMonthly(employeeId: string | null) {
     const fetch = async () => {
       // Current year, paged past PostgREST's 1000-row cap (same source as
       // the employee's own time account).
-      const { entries, plans } = await fetchEmployeeYear(supabase, employeeId)
-      setData(groupByMonth(entries, plans))
+      const { entries, minHoursMonth } = await fetchEmployeeYear(supabase, employeeId)
+      setData(groupByMonth(entries, minHoursMonth))
       setLoading(false)
     }
     fetch()
@@ -486,7 +486,7 @@ function EmployeeMonthlyPanel({
           <div className="hidden md:grid grid-cols-12 px-6 py-3 bg-slate-50/60 border-b border-slate-100 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
             <div className="col-span-4">{L('Monat', 'Month')}</div>
             <div className="col-span-2 text-right">{L('Arbeitstage', 'Working Days')}</div>
-            <div className="col-span-2 text-right">{L('Geplant', 'Scheduled')}</div>
+            <div className="col-span-2 text-right">{L('Soll', 'Target')}</div>
             <div className="col-span-2 text-right">{L('Tatsächlich', 'Actual')}</div>
             <div className="col-span-2 text-right">{L('Saldo', 'Balance')}</div>
           </div>

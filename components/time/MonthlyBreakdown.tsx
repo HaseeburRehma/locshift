@@ -84,7 +84,7 @@ export function MonthlyBreakdown({ onBack, monthData }: MonthlyBreakdownProps) {
         {/* ── Summary Stats ── */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
-            label={L('Geplante Stunden', 'Scheduled Hours')}
+            label={L('Sollstunden', 'Target hours')}
             value={`${monthData.scheduledHours.toFixed(1)} ${L('Std.', 'hrs')}`}
           />
           <StatCard

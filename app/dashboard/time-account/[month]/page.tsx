@@ -71,7 +71,7 @@ export default function MonthlyDetailPage() {
         <div className="bg-white border border-gray-100 rounded-[2.5rem] p-8 shadow-2xl shadow-gray-100 space-y-6">
           <div className="grid grid-cols-2 gap-y-6">
             <div className="space-y-1">
-              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Scheduled</span>
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{locale === 'de' ? 'Soll' : 'Target'}</span>
               <p className="text-2xl font-black text-gray-900">{data.scheduledHours.toFixed(1)} hrs</p>
             </div>
             <div className="space-y-1 text-right">

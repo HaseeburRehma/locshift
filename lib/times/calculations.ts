@@ -1,6 +1,6 @@
-import { TimeEntry, MonthlyTimeData, Plan } from '../types'
-import { differenceInMilliseconds } from 'date-fns'
+import { TimeEntry, MonthlyTimeData } from '../types'
 import { berlinDateKey } from '../time/berlin'
+import { DEFAULT_MIN_HOURS_MONTH } from '../reports/monthly-report'
 
 /**
  * Counts working days (Mon-Fri) in a specific month
@@ -22,32 +22,19 @@ export function countWorkingDays(year: number, month: number): number {
 }
 
 /**
- * Calculates scheduled hours from confirmed/assigned plans for a given month
- */
-export function scheduledHoursForMonth(
-  plans: Plan[], year: number, month: number
-): number {
-  return plans
-    .filter(p => {
-      // German calendar month of the shift start.
-      return berlinDateKey(p.start_time).slice(0, 7) === `${year}-${String(month).padStart(2, '0')}`
-    })
-    .reduce((sum, p) => {
-      const diff = differenceInMilliseconds(new Date(p.end_time), new Date(p.start_time))
-      return sum + (diff / 3600000) // ms to hours
-    }, 0)
-}
-
-/**
- * Groups time entries by month and incorporates scheduled hours/target hours
+ * Groups time entries by month. The monthly target (Soll) is the employee's
+ * Mindeststunden/Monat (profiles.min_hours_month, default 160) — the same
+ * fixed value the monthly statement uses; absences never reduce it.
+ * Months after the current German month get no target yet (planned
+ * placeholders there must not show up as a deficit).
  */
 export function groupByMonth(
-  entries: TimeEntry[], 
-  plans: Plan[],
-  targetHoursOverride?: number // If specified, use this per month instead of calculation
+  entries: TimeEntry[],
+  targetHours: number = DEFAULT_MIN_HOURS_MONTH,
+  currentMonthKey: string = berlinDateKey().slice(0, 7),
 ): MonthlyTimeData[] {
   const months: Record<string, MonthlyTimeData> = {}
-  
+
   // 1. Process entries
   entries.forEach(entry => {
     // entry.date is a calendar date ("YYYY-MM-DD"); new Date() would read it
@@ -57,22 +44,18 @@ export function groupByMonth(
     if (!months[key]) {
       const year = Number(key.slice(0, 4))
       const month = Number(key.slice(5, 7))
-      const workingDays = countWorkingDays(year, month)
-      const scheduled = scheduledHoursForMonth(plans, year, month)
-      
       months[key] = {
         key,
         year,
         month,
-        workingDays,
-        // Fallback to 8h per working day if no shifts are scheduled in future/past plans
-        scheduledHours: scheduled || (targetHoursOverride || (workingDays * 8)),
+        workingDays: countWorkingDays(year, month),
+        scheduledHours: key > currentMonthKey ? 0 : targetHours,
         actualHours: 0,
         difference: 0,
         entries: []
       }
     }
-    
+
     // Ist = worked time only: planned placeholders and Gastfahrten (billing
     // spec §5, reported separately) do not count.
     if (!entry.is_planned && !entry.is_gastfahrt) months[key].actualHours += Number(entry.net_hours) || 0
