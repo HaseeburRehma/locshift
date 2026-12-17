@@ -280,7 +280,7 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 lg:grid-cols-2 divide-x divide-slate-50">
             {/* Left Column - Core Logistics */}
-            <div className="p-10 space-y-12">
+            <div className="p-5 md:p-10 space-y-12">
               {/* Shift Template picker (Phase 2 #8) — admin/dispatcher only in create mode */}
               {!isEditing && (isAdmin || isDispatcher) && (
                 <ShiftTemplatePicker
@@ -508,7 +508,7 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
             </div>
 
             {/* Right Column - Operational Detail */}
-            <div className="p-10 space-y-12 bg-white">
+            <div className="p-5 md:p-10 space-y-12 bg-white">
               {/* Zeitplan */}
               <div className="space-y-8">
                 <div className="border-l-4 border-[#0064E0] pl-4">
@@ -678,11 +678,11 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
           </div>
 
           {/* Action Bar */}
-          <div className="p-10 border-t border-slate-50 bg-slate-50/20 flex items-center justify-between">
+          <div className="p-5 md:p-10 border-t border-slate-50 bg-slate-50/20 flex items-center justify-between gap-3">
             <Button
               type="button"
               variant="ghost"
-              className="h-14 rounded-2xl px-8 font-medium text-slate-500 hover:text-slate-900 hover:bg-white transition-all text-sm"
+              className="h-14 rounded-2xl px-4 md:px-8 font-medium text-slate-500 hover:text-slate-900 hover:bg-white transition-all text-sm"
               onClick={() => router.back()}
             >
               {locale === 'de' ? 'Verwerfen' : 'Discard Changes'}
@@ -690,7 +690,7 @@ export function PlanForm({ onSuccess, initialPlan, defaults }: PlanFormProps) {
             <Button
               type="submit"
               disabled={loading}
-              className="h-14 px-12 rounded-2xl bg-[#0064E0] hover:bg-[#0050B3] text-white font-semibold text-sm shadow-xl shadow-blue-200/60 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 gap-3"
+              className="h-14 px-6 md:px-12 rounded-2xl bg-[#0064E0] hover:bg-[#0050B3] text-white font-semibold text-sm shadow-xl shadow-blue-200/60 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 gap-3"
             >
               {loading ? (
                 <div className="flex items-center gap-2">

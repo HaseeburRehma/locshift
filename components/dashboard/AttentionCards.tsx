@@ -152,9 +152,9 @@ export function AttentionCards() {
         <p className="flex items-center gap-2 text-xs font-black text-slate-800">
           <CalendarRange className="w-4 h-4 text-blue-600" /> {L('Aktuelle Wochenplanung', 'This week')}
         </p>
-        <div className="mt-3 grid grid-cols-7 gap-2">
+        <div className="mt-3 grid grid-cols-7 gap-1 sm:gap-2">
           {week.map((d) => (
-            <div key={d.day} className={cn('rounded-xl px-2 py-2 text-center', d.day === today ? 'bg-blue-50 ring-1 ring-blue-200' : 'bg-slate-50')}>
+            <div key={d.day} className={cn('rounded-xl px-0.5 sm:px-2 py-2 text-center', d.day === today ? 'bg-blue-50 ring-1 ring-blue-200' : 'bg-slate-50')}>
               <p className="text-[10px] font-black uppercase text-slate-400">{weekdayName(d.day, locale, true)}</p>
               <p className="text-[10px] font-bold text-slate-500">{formatDateDE(d.day).slice(0, 6)}</p>
               <p className="text-lg font-black text-slate-900 tabular-nums">{d.total}</p>

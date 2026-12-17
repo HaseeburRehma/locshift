@@ -21,16 +21,17 @@ export function CalendarGrid({
   onSelectDate
 }: CalendarGridProps) {
   const { locale } = useTranslation()
-  // Localized 3-letter weekday headers — Sunday-first layout to match the
-  // existing grid algorithm (firstDayOfMonth uses .getDay() = 0 for Sun).
+  // Localized 3-letter weekday headers — Monday-first (German/ISO week),
+  // matching the week views elsewhere in the app.
   const daysOfWeek = locale === 'de'
-    ? ['SO', 'MO', 'DI', 'MI', 'DO', 'FR', 'SA']
-    : ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
+    ? ['MO', 'DI', 'MI', 'DO', 'FR', 'SA', 'SO']
+    : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
 
-  const firstDayOfMonth = new Date(year, month, 1).getDay()
+  // Leading cells before day 1: getDay() is 0 for Sunday, so shift to Monday = 0.
+  const firstDayOfMonth = (new Date(year, month, 1).getDay() + 6) % 7
   const daysInMonth = new Date(year, month + 1, 0).getDate()
   
   // Previous month days fill

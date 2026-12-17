@@ -150,7 +150,7 @@ export function UserManagementPanel() {
   return (
     <Card className="shadow-sm border-slate-200">
       <CardHeader>
-        <CardTitle className="flex items-center justify-between">
+        <CardTitle className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Shield className="w-5 h-5 text-slate-800" />
             {locale === 'en' ? 'User Roles & Access' : 'Benutzerrollen & Zugriff'}
@@ -169,7 +169,7 @@ export function UserManagementPanel() {
       </CardHeader>
       <CardContent>
         <div className="rounded-md border border-slate-200">
-          <div className="grid grid-cols-12 gap-4 p-4 font-medium text-sm text-slate-500 border-b bg-slate-50">
+          <div className="hidden md:grid grid-cols-12 gap-4 p-4 font-medium text-sm text-slate-500 border-b bg-slate-50">
             <div className="col-span-4">{locale === 'en' ? 'User' : 'Benutzer'}</div>
             <div className="col-span-4">{locale === 'en' ? 'Current Role' : 'Aktuelle Rolle'}</div>
             <div className="col-span-4 justify-self-end">{locale === 'en' ? 'Change Role' : 'Rolle ändern'}</div>
@@ -177,18 +177,18 @@ export function UserManagementPanel() {
           <div className="divide-y divide-slate-100">
             {Array.isArray(users) ? (
               users.map((user: any) => (
-                <div key={user.id} className="grid grid-cols-12 gap-4 p-4 items-center">
-                  <div className="col-span-4">
-                    <div className="font-medium text-slate-900">{user.full_name || (locale === 'en' ? 'Anonymous User' : 'Anonymer Benutzer')}</div>
-                    <div className="text-xs text-slate-500">{user.email || (locale === 'en' ? 'No email associated' : 'Keine E-Mail hinterlegt')}</div>
+                <div key={user.id} className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 p-4 items-center">
+                  <div className="md:col-span-4 min-w-0">
+                    <div className="font-medium text-slate-900 truncate">{user.full_name || (locale === 'en' ? 'Anonymous User' : 'Anonymer Benutzer')}</div>
+                    <div className="text-xs text-slate-500 truncate">{user.email || (locale === 'en' ? 'No email associated' : 'Keine E-Mail hinterlegt')}</div>
                   </div>
-                  <div className="col-span-4 flex items-center gap-2">
+                  <div className="md:col-span-4 flex items-center gap-2">
                     <Badge variant="outline" className={`flex items-center gap-1.5 px-2 py-0.5 ${getRoleBadge(user.role)}`}>
                       {getRoleIcon(user.role)}
                       <span className="capitalize">{user.role?.replace('_', ' ') || 'Employee'}</span>
                     </Badge>
                   </div>
-                  <div className="col-span-4 justify-self-end flex items-center gap-1 flex-wrap">
+                  <div className="md:col-span-4 md:justify-self-end flex items-center gap-1 flex-wrap">
                     <select
                       title={locale === 'en' ? 'Select role' : 'Rolle auswählen'}
                       className="text-sm border rounded-md px-3 py-1.5 bg-slate-50 min-w-[140px]"

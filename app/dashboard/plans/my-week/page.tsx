@@ -86,7 +86,7 @@ function MyWeek() {
             {openCount > 0 && <span className="ml-2 font-bold text-amber-700">· {openCount} {L('zu bestätigen', 'to confirm')}</span>}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center rounded-xl border border-slate-200 bg-white">
             <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => setWeekStart((w) => addDays(w, -7))} aria-label={L('Vorwoche', 'Previous week')}>
               <ChevronLeft className="w-4 h-4" />

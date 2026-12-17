@@ -391,32 +391,32 @@ export function TimeEntryForm({
             </div>
 
             {/* Time Fields */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">{t('Beginn', 'Start')} *</label>
                     <div className="relative group">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-blue-50 hidden sm:flex items-center justify-center">
                         <Clock className="w-5 h-5 text-blue-600" />
                     </div>
                     <Input
                         type="time"
                         value={formData.startTime}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, startTime: e.target.value })}
-                        className="h-14 pl-16 rounded-2xl border-gray-100 bg-gray-50/50 font-bold focus:bg-white transition-all border-2"
+                        className="h-14 pl-4 sm:pl-16 rounded-2xl border-gray-100 bg-gray-50/50 font-bold focus:bg-white transition-all border-2"
                     />
                     </div>
                 </div>
                 <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">{t('Ende', 'End')} *</label>
                     <div className="relative group">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-blue-50 hidden sm:flex items-center justify-center">
                         <Clock className="w-5 h-5 text-blue-600" />
                     </div>
                     <Input
                         type="time"
                         value={formData.endTime}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, endTime: e.target.value })}
-                        className="h-14 pl-16 rounded-2xl border-gray-100 bg-gray-50/50 font-bold focus:bg-white transition-all border-2"
+                        className="h-14 pl-4 sm:pl-16 rounded-2xl border-gray-100 bg-gray-50/50 font-bold focus:bg-white transition-all border-2"
                     />
                     </div>
                 </div>
@@ -483,7 +483,7 @@ export function TimeEntryForm({
                 </div>
               )}
 
-              <div className="flex items-center justify-between px-5 py-4 rounded-2xl bg-blue-50/50 border border-blue-100">
+              <div className="flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-blue-50/50 border border-blue-100">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-widest text-blue-600">
                     {t('Spesen (Voransicht)', 'Meal Allowance (preview)')}
@@ -494,7 +494,7 @@ export function TimeEntryForm({
                     {formatHours(spesenPreview.netHours, locale)} {t('Std.', 'h')}
                   </p>
                 </div>
-                <p className="text-2xl font-black text-blue-700 tabular-nums">
+                <p className="text-2xl font-black text-blue-700 tabular-nums whitespace-nowrap">
                   {spesenPreview.amount.toFixed(2).replace('.', locale === 'de' ? ',' : '.')} €
                 </p>
               </div>
@@ -651,7 +651,7 @@ export function TimeEntryForm({
       </div>
 
       {/* Submit Button */}
-      <div className="p-4 md:p-8 bg-white border-t border-gray-100 sticky bottom-0 z-20 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.03)] space-y-3">
+      <div className="p-4 md:p-8 bg-white border-t border-gray-100 md:sticky md:bottom-0 z-20 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.03)] space-y-3">
         {requireReason && (
           <div className="space-y-1">
             <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">

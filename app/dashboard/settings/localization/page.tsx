@@ -234,7 +234,7 @@ export default function LocalizationPage() {
           </Field>
 
           <Field label={L('Datumsformat', 'Date format')} className="md:col-span-2">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {DATE_FORMATS.map(df => {
                 const active = orgDefaults.date_format === df.id
                 return (

@@ -317,6 +317,7 @@ export default function IntegrationsPage() {
                       <div className="relative">
                         <input
                           type={isSecret && !isRevealed ? 'password' : 'text'}
+                          autoComplete={isSecret ? 'new-password' : 'off'}
                           value={value}
                           onChange={e => updateField(p.key, f.name, e.target.value)}
                           placeholder={f.placeholder}

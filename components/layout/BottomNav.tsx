@@ -68,7 +68,7 @@ export function BottomNav() {
             </div>
 
             <span className={cn(
-              "text-[10px] font-black uppercase tracking-widest transition-all duration-500 relative z-10",
+              "max-w-full truncate px-1 text-[10px] font-black uppercase tracking-wide transition-all duration-500 relative z-10",
               active ? "text-blue-600 translate-y-[-2px]" : "text-slate-400"
             )}>
               {label}
