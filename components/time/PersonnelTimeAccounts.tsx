@@ -79,7 +79,9 @@ export function PersonnelTimeAccounts({ accounts, onSelectEmployee }: PersonnelT
   const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
 
   const totalOrgBalance = accounts.reduce((s, a) => s + a.balance, 0)
-  const compliantCount = accounts.filter(a => a.balance >= 0).length
+  // Employees without worked hours are left out of the compliance count.
+  const accountsWithHours = accounts.filter(a => a.actual_hours > 0)
+  const compliantCount = accountsWithHours.filter(a => a.balance >= 0).length
 
   const selectedAccount = accounts.find(a => a.employee_id === selectedEmployeeId)
 
@@ -241,7 +243,7 @@ export function PersonnelTimeAccounts({ accounts, onSelectEmployee }: PersonnelT
               ) : (
                 <>
                   <span className="text-[36px] font-bold text-emerald-500 tabular-nums">{compliantCount}</span>
-                  <span className="text-[20px] font-medium text-slate-300">/{accounts.length}</span>
+                  <span className="text-[20px] font-medium text-slate-300">/{accountsWithHours.length}</span>
                 </>
               )}
             </div>
